@@ -36,7 +36,10 @@ jobs:
           dnf5 install -y rpm-build createrepo_c curl bzip2 desktop-file-utils git jq
 
       - name: Checkout main branch
-        uses: actions/checkout@v4
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git clone --depth=1 --branch main \
+            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
 
       - name: Determine Waterfox version
         id: version
