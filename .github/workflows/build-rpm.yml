@@ -47,7 +47,10 @@ jobs:
           if [ -n "${{ github.event.inputs.version }}" ]; then
             VERSION="${{ github.event.inputs.version }}"
           else
-            VERSION=$(curl -fsSL https://api.github.com/repos/BrowserWorks/Waterfox/releases/latest | jq -r '.tag_name')
+            VERSION=$(curl -fsSL \
+              -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+              -H "Accept: application/vnd.github+json" \
+              https://api.github.com/repos/BrowserWorks/Waterfox/releases/latest | jq -r '.tag_name')
           fi
           if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then
             echo "Failed to determine Waterfox version"
