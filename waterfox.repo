@@ -1,0 +1,5 @@
+[waterfox-upstream]
+name=Waterfox Upstream (BrowserWorks)
+baseurl=https://grandaurochs.github.io/a.fox/
+enabled=1
+gpgcheck=0
