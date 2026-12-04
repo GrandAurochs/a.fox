@@ -1,0 +1,117 @@
+name: Build Waterfox RPM Repository
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Waterfox version to build (leave empty for latest)'
+        required: false
+        default: ''
+  push:
+    branches:
+      - main
+    paths:
+      - 'waterfox.spec'
+      - 'files/**'
+      - '.github/workflows/build-rpm.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: quay.io/fedora/fedora:45
+
+    steps:
+      - name: Install build tools
+        run: |
+          dnf5 install -y rpm-build createrepo_c curl bzip2 desktop-file-utils git jq
+
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+
+      - name: Determine Waterfox version
+        id: version
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION=$(curl -fsSL https://api.github.com/repos/BrowserWorks/Waterfox/releases/latest | jq -r '.tag_name')
+          fi
+          if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then
+            echo "Failed to determine Waterfox version"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Target Waterfox version: $VERSION"
+
+      - name: Checkout gh-pages branch (or initialize)
+        run: |
+          git fetch origin gh-pages 2>/dev/null || true
+          if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
+            git worktree add gh-pages origin/gh-pages
+          else
+            git worktree add --orphan -b gh-pages gh-pages
+          fi
+
+      - name: Check if RPM already exists
+        id: check
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          if [ "${{ github.event_name }}" = "schedule" ] && ls gh-pages/rpms/waterfox-${VERSION}-1.*.rpm >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "RPM for $VERSION already exists; skipping build."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build RPM
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          TOPDIR="$PWD/rpmbuild"
+          mkdir -p "$TOPDIR"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+
+          curl -fsSL "https://cdn.waterfox.com/waterfox/releases/${VERSION}/Linux_x86_64/waterfox-${VERSION}.tar.bz2" \
+            -o "$TOPDIR/SOURCES/waterfox-${VERSION}.tar.bz2"
+          cp files/waterfox.desktop files/autoconfig.js files/waterfox.cfg "$TOPDIR/SOURCES/"
+          cp waterfox.spec "$TOPDIR/SPECS/"
+
+          rpmbuild -bb "$TOPDIR/SPECS/waterfox.spec" \
+            --define "_topdir $TOPDIR" \
+            --define "pkg_version $VERSION"
+
+          mkdir -p gh-pages/rpms
+          rm -f gh-pages/rpms/waterfox-*.rpm
+          cp "$TOPDIR/RPMS/x86_64/"waterfox-*.rpm gh-pages/rpms/
+
+      - name: Update DNF repository metadata and push gh-pages
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          REPO_OWNER=$(echo "${{ github.repository }}" | cut -d/ -f1 | tr '[:upper:]' '[:lower:]')
+          REPO_NAME=$(echo "${{ github.repository }}" | cut -d/ -f2)
+
+          cat > gh-pages/waterfox.repo <<EOF
+          [waterfox-upstream]
+          name=Waterfox Upstream (BrowserWorks)
+          baseurl=https://${REPO_OWNER}.github.io/${REPO_NAME}/
+          enabled=1
+          gpgcheck=0
+          EOF
+
+          createrepo_c gh-pages/
+
+          cd gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: publish waterfox ${{ steps.version.outputs.version }}"
+            git push origin HEAD:gh-pages
+          else
+            echo "No changes to gh-pages"
+          fi
