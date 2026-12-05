@@ -61,7 +61,9 @@ cp -a ./* %{buildroot}%{_libdir}/waterfox/
 install -Dm644 %{SOURCE2} %{buildroot}%{_libdir}/waterfox/defaults/pref/autoconfig.js
 install -Dm644 %{SOURCE3} %{buildroot}%{_libdir}/waterfox/waterfox.cfg
 
-# a.fox distribution branding (About dialog indicator; replaces upstream distribution.ini)
+# a.fox distribution branding (About dialog indicator; replaces upstream distribution.ini).
+# Generated here rather than shipped as a Source file: the build workflow
+# copies named sources into SOURCES, so a new Source would not reach rpmbuild.
 install -d %{buildroot}%{_libdir}/waterfox/distribution
 cat > %{buildroot}%{_libdir}/waterfox/distribution/distribution.ini <<'EOF'
 [Global]
