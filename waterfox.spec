@@ -13,7 +13,6 @@ Source0:        https://cdn.waterfox.com/waterfox/releases/%{version}/Linux_x86_
 Source1:        waterfox.desktop
 Source2:        autoconfig.js
 Source3:        waterfox.cfg
-Source4:        distribution.ini
 
 ExclusiveArch:  x86_64
 AutoReqProv:    no
@@ -63,7 +62,13 @@ install -Dm644 %{SOURCE2} %{buildroot}%{_libdir}/waterfox/defaults/pref/autoconf
 install -Dm644 %{SOURCE3} %{buildroot}%{_libdir}/waterfox/waterfox.cfg
 
 # a.fox distribution branding (About dialog indicator; replaces upstream distribution.ini)
-install -Dm644 %{SOURCE4} %{buildroot}%{_libdir}/waterfox/distribution/distribution.ini
+install -d %{buildroot}%{_libdir}/waterfox/distribution
+cat > %{buildroot}%{_libdir}/waterfox/distribution/distribution.ini <<'EOF'
+[Global]
+id=a.fox
+version=1.0
+about=Waterfox for a.os.nxt
+EOF
 
 # CLI symlink
 install -d %{buildroot}%{_bindir}
