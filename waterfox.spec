@@ -4,7 +4,7 @@
 
 Name:           waterfox
 Version:        %{pkg_ver}
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Waterfox web browser (upstream BrowserWorks binary repack)
 
 License:        MPL-2.0
@@ -13,6 +13,7 @@ Source0:        https://cdn.waterfox.com/waterfox/releases/%{version}/Linux_x86_
 Source1:        waterfox.desktop
 Source2:        autoconfig.js
 Source3:        waterfox.cfg
+Source4:        distribution.ini
 
 ExclusiveArch:  x86_64
 AutoReqProv:    no
@@ -61,6 +62,9 @@ cp -a ./* %{buildroot}%{_libdir}/waterfox/
 install -Dm644 %{SOURCE2} %{buildroot}%{_libdir}/waterfox/defaults/pref/autoconfig.js
 install -Dm644 %{SOURCE3} %{buildroot}%{_libdir}/waterfox/waterfox.cfg
 
+# a.fox distribution branding (About dialog indicator; replaces upstream distribution.ini)
+install -Dm644 %{SOURCE4} %{buildroot}%{_libdir}/waterfox/distribution/distribution.ini
+
 # CLI symlink
 install -d %{buildroot}%{_bindir}
 ln -s %{_libdir}/waterfox/waterfox %{buildroot}%{_bindir}/waterfox
@@ -82,5 +86,8 @@ done
 %{_datadir}/icons/hicolor/*/apps/waterfox.png
 
 %changelog
+* Fri Dec 04 2026 Henrick Stafford <henrick@thebull.app> - %{version}-2
+- Brand the About dialog as an a.fox build via distribution.ini (id=a.fox)
+
 * Thu Dec 03 2026 Henrick Stafford <henrick@thebull.app> - %{version}-1
 - Initial upstream BrowserWorks binary repack with AutoConfig updater disable
