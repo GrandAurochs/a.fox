@@ -61,7 +61,7 @@ jobs:
 
       - name: Checkout gh-pages branch (or initialize)
         run: |
-          git fetch origin gh-pages 2>/dev/null || true
+          git fetch origin +refs/heads/gh-pages:refs/remotes/origin/gh-pages 2>/dev/null || true
           if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
             git worktree add gh-pages origin/gh-pages
           else
